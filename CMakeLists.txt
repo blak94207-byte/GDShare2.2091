@@ -24,8 +24,13 @@ endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-CPMAddPackage("gh:blak94207-byte/GMD-API.2.2091#main")
+CPMAddPackage(
+    NAME GMD-API
+    GITHUB_REPOSITORY blak94207-byte/GMD-API.2.2091
+    GIT_TAG main
+    DOWNLOAD_ONLY NO
+    OPTIONS "CPM_SOURCE_CACHE OFF"
+)
 target_link_libraries(${PROJECT_NAME} geode-sdk GMD_API)
 
 setup_geode_mod(${PROJECT_NAME})
-
