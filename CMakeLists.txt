@@ -30,7 +30,8 @@ CPMAddPackage(
     GIT_TAG main
     DOWNLOAD_ONLY YES
 )
-target_include_directories(${PROJECT_NAME} PRIVATE ${GMD-API_SOURCE_DIR}/include)
+file(COPY ${GMD-API_SOURCE_DIR}/include DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/ext_headers/hjfod.gmd-api)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ext_headers)
 target_link_libraries(${PROJECT_NAME} geode-sdk)
 
 setup_geode_mod(${PROJECT_NAME} EXTERNALS hjfod.gmd-api:1.5.0)
