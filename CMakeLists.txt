@@ -10,12 +10,6 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(GDShare VERSION 1.6.0)
 
-file(GLOB_RECURSE SOURCES
-	src/*.cpp
-)
-
-add_library(${PROJECT_NAME} SHARED ${SOURCES})
-
 if (NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK environment variable to point to Geode")
 else()
@@ -30,8 +24,17 @@ CPMAddPackage(
     GIT_TAG main
     DOWNLOAD_ONLY YES
 )
+
+file(GLOB_RECURSE SOURCES
+	src/*.cpp
+	${GMD-API_SOURCE_DIR}/src/*.cpp
+)
+
+add_library(${PROJECT_NAME} SHARED ${SOURCES})
+
 file(COPY ${GMD-API_SOURCE_DIR}/include DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/ext_headers/hjfod.gmd-api)
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ext_headers)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ext_headers ${GMD-API_SOURCE_DIR}/include)
+target_compile_definitions(${PROJECT_NAME} PRIVATE HJFOD_GMDAPI_EXPORTING)
 target_link_libraries(${PROJECT_NAME} geode-sdk)
 
-setup_geode_mod(${PROJECT_NAME} EXTERNALS hjfod.gmd-api:1.5.0)
+setup_geode_mod(${PROJECT_NAME})
