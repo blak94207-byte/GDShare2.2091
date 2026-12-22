@@ -17,16 +17,12 @@
 using namespace geode::prelude;
 using namespace gmd;
 
-static std::filesystem::path toStdPath(asp::fs::PathView p) {
-    return std::filesystem::path(p.string());
-}
-
 static auto IMPORT_PICK_OPTIONS = file::FilePickOptions {
     std::nullopt,
     {
         {
             "GD Level Files",
-            { "*.gmd", "*.gmdl", "*.gmd2", "*.lvl" } // importing gmd2 and lvl files work (also pls thank me (fijiaura) in the changelog)
+            { "*.gmd", "*.gmdl", "*.gmd2", "*.lvl" }
         }
     }
 };
@@ -60,10 +56,10 @@ static void onExportFilePick(L* level, file::PickResult result) {
         if (!path) return;
         std::optional<std::string> err;
         if constexpr (std::is_same_v<L, GJLevelList>) {
-            err = exportListAsGmd(level, toStdPath(*path)).err();
+            err = exportListAsGmd(level, *path).err();
         }
         else {
-            err = exportLevelAsGmd(level, toStdPath(*path)).err();
+            err = exportLevelAsGmd(level, *path).err();
         }
         if (!err) {
             createQuickPopup(
@@ -102,10 +98,10 @@ static void exportMany(std::vector<L*> levels, file::PickResult result) {
         for (auto level : levels) {
             std::optional<std::string> err;
             if constexpr (std::is_same_v<L, GJLevelList>) {
-                err = exportListAsGmd(level, toStdPath(path / (std::string(level->m_listName) + ".gmdl"))).err();
+                err = exportListAsGmd(level, path / (std::string(level->m_listName) + ".gmdl")).err();
             }
             else {
-                err = exportLevelAsGmd(level, toStdPath(path / (std::string(level->m_levelName) + ".gmd"))).err();
+                err = exportLevelAsGmd(level, path / (std::string(level->m_levelName) + ".gmd")).err();
             }
             if (err) errs.push_back(*err);
         }
@@ -227,8 +223,7 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
     };
 
     static void importFiles(std::vector<asp::fs::Path> const& paths) {
-        for (auto const& rawPath : paths) {
-            auto path = toStdPath(rawPath);
+        for (auto const& path : paths) {
             switch (getGmdFileKind(path)) {
                 case GmdFileKind::List: {
                     auto res = gmd::importGmdAsList(path);
@@ -251,10 +246,9 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
                 } break;
 
                 case GmdFileKind::None: {
-                    // todo: show popup to pick type
                     return FLAlertLayer::create(
                         "Error Importing",
-                        fmt::format("Selected file '<cp>{}</c>' is not a GMD file!", rawPath.string()),
+                        fmt::format("Selected file '<cp>{}</c>' is not a GMD file!", path.string()),
                         "OK"
                     )->show();
                 } break;
@@ -324,7 +318,6 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
             );
             importBtn->setID("import-level-button"_spr);
 
-            // This one has an ID but no layout which is CRINGE
             if (search->m_searchType == SearchType::MyLists && search->m_searchIsOverlay) {
                 btnMenu->addChildAtPosition(importBtn, Anchor::BottomLeft, ccp(0, 60), false);
             }
