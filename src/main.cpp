@@ -1,16 +1,25 @@
 #include <Geode/Loader.hpp>
-#include <Geode/utils/cocos.hpp>
-#include <Geode/modify/LevelBrowserLayer.hpp>
-#include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/modify/IDManager.hpp>
+#include <Geode/modify/LevelBrowserLayer.hpp>
+#include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/LevelListLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/utils/async.hpp>
+#include <Geode/utils/cocos.hpp>
+#include <filesystem>
 #include <hjfod.gmd-api/include/GMD.hpp>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <vector>
 
 using namespace geode::prelude;
 using namespace gmd;
+
+static std::filesystem::path toStdPath(asp::fs::PathView p) {
+    return std::filesystem::path(p.string());
+}
 
 static auto IMPORT_PICK_OPTIONS = file::FilePickOptions {
     std::nullopt,
@@ -43,6 +52,7 @@ static arc::Future<file::PickResult> promptExportLevel(L* level) {
     }
     return file::pick(file::PickMode::SaveFile, opts);
 }
+
 template <class L>
 static void onExportFilePick(L* level, file::PickResult result) {
     if (result.isOk()) {
@@ -50,10 +60,10 @@ static void onExportFilePick(L* level, file::PickResult result) {
         if (!path) return;
         std::optional<std::string> err;
         if constexpr (std::is_same_v<L, GJLevelList>) {
-            err = exportListAsGmd(level, *path).err();
+            err = exportListAsGmd(level, toStdPath(*path)).err();
         }
         else {
-            err = exportLevelAsGmd(level, *path).err();
+            err = exportLevelAsGmd(level, toStdPath(*path)).err();
         }
         if (!err) {
             createQuickPopup(
@@ -87,15 +97,15 @@ static void exportMany(std::vector<L*> levels, file::PickResult result) {
         auto optPath = std::move(result).unwrap();
         if (!optPath) return;
         auto path = std::move(*optPath);
-        
+
         std::vector<std::string> errs;
         for (auto level : levels) {
             std::optional<std::string> err;
             if constexpr (std::is_same_v<L, GJLevelList>) {
-                err = exportListAsGmd(level, path / (std::string(level->m_listName) + ".gmdl")).err();
+                err = exportListAsGmd(level, toStdPath(path / (std::string(level->m_listName) + ".gmdl"))).err();
             }
             else {
-                err = exportLevelAsGmd(level, path / (std::string(level->m_levelName) + ".gmd")).err();
+                err = exportLevelAsGmd(level, toStdPath(path / (std::string(level->m_levelName) + ".gmd"))).err();
             }
             if (err) errs.push_back(*err);
         }
@@ -143,7 +153,7 @@ struct $modify(ExportMyLevelLayer, EditLevelLayer) {
     bool init(GJGameLevel* level) {
         if (!EditLevelLayer::init(level))
             return false;
-        
+
         auto menu = this->getChildByID("level-actions-menu");
         if (menu) {
             auto btn = CCMenuItemSpriteExtra::create(
@@ -181,7 +191,7 @@ struct $modify(ExportOnlineLevelLayer, LevelInfoLayer) {
     bool init(GJGameLevel* level, bool challenge) {
         if (!LevelInfoLayer::init(level, challenge))
             return false;
-        
+
         auto menu = this->getChildByID("left-side-menu");
         if (menu) {
             auto btn = CCMenuItemSpriteExtra::create(
@@ -216,8 +226,9 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
         async::TaskHolder<file::PickResult> exportListener;
     };
 
-    static void importFiles(std::vector<std::filesystem::path> const& paths) {
-        for (auto const& path : paths) {
+    static void importFiles(std::vector<asp::fs::Path> const& paths) {
+        for (auto const& rawPath : paths) {
+            auto path = toStdPath(rawPath);
             switch (getGmdFileKind(path)) {
                 case GmdFileKind::List: {
                     auto res = gmd::importGmdAsList(path);
@@ -243,7 +254,7 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
                     // todo: show popup to pick type
                     return FLAlertLayer::create(
                         "Error Importing",
-                        fmt::format("Selected file '<cp>{}</c>' is not a GMD file!", path),
+                        fmt::format("Selected file '<cp>{}</c>' is not a GMD file!", rawPath.string()),
                         "OK"
                     )->show();
                 } break;
@@ -353,7 +364,7 @@ struct $modify(ExportListLayer, LevelListLayer) {
     bool init(GJLevelList* level) {
         if (!LevelListLayer::init(level))
             return false;
-        
+
         if (auto menu = this->getChildByID("left-side-menu")) {
             auto btn = CCMenuItemSpriteExtra::create(
                 CircleButtonSprite::createWithSpriteFrameName(
@@ -380,4 +391,3 @@ struct $modify(ExportListLayer, LevelListLayer) {
         );
     }
 };
-
