@@ -27,4 +27,5 @@ add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 CPMAddPackage("gh:blak94207-byte/GMD-API.2.2091#main")
 target_link_libraries(${PROJECT_NAME} geode-sdk GMD_API)
 
-setup_geode_mod(${PROJECT_NAME} EXTERNALS geode.node-ids:>=1.22.0)
+setup_geode_mod(${PROJECT_NAME})
+
